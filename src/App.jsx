@@ -1,21 +1,26 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ChevronDown,
   Heart,
+  LogOut,
   MessageCircle,
   Moon,
   Music2,
   PenLine,
   Send,
   Share2,
+  UserRound,
   Wind,
   X,
 } from "lucide-react";
 
+import { supabase } from "./supabase";
+import AuthModal from "./AuthModal";
+
 /* =========================================================
-   SOLUNE — MOOD DATA
+   SOLUNE — MOODS
    ========================================================= */
 
 const moods = [
@@ -36,6 +41,7 @@ const moods = [
       "let yourself enjoy this without waiting for something to go wrong",
     ],
   },
+
   {
     name: "Calm",
     icon: "🫧",
@@ -53,6 +59,7 @@ const moods = [
       "do absolutely nothing for five minutes",
     ],
   },
+
   {
     name: "Sad",
     icon: "🌙",
@@ -70,6 +77,7 @@ const moods = [
       "let today be a softer day",
     ],
   },
+
   {
     name: "Heartbroken",
     icon: "🥀",
@@ -78,7 +86,8 @@ const moods = [
     visual: "dried roses · letters · old poetry",
     message:
       "missing something doesn't mean you were wrong to let it matter.",
-    prompt: "what do you wish you could say without actually sending it?",
+    prompt:
+      "what do you wish you could say without actually sending it?",
     things: [
       "write the message without sending it",
       "put away one thing that keeps reopening the wound",
@@ -87,6 +96,7 @@ const moods = [
       "remember that missing them and choosing yourself can coexist",
     ],
   },
+
   {
     name: "Anxious",
     icon: "🦋",
@@ -104,6 +114,7 @@ const moods = [
       "remind yourself what is actually happening right now",
     ],
   },
+
   {
     name: "Loved",
     icon: "🌷",
@@ -121,6 +132,7 @@ const moods = [
       "let yourself receive love without questioning it",
     ],
   },
+
   {
     name: "Dreamy",
     icon: "☁️",
@@ -138,6 +150,7 @@ const moods = [
       "let your imagination be useful for nothing",
     ],
   },
+
   {
     name: "Nostalgic",
     icon: "📷",
@@ -155,6 +168,7 @@ const moods = [
       "let the memory stay a memory without needing to recreate it",
     ],
   },
+
   {
     name: "Angry",
     icon: "⚡",
@@ -172,6 +186,7 @@ const moods = [
       "decide what actually deserves a response",
     ],
   },
+
   {
     name: "Lonely",
     icon: "🌿",
@@ -189,6 +204,7 @@ const moods = [
       "remember that being alone tonight is not the same as being alone forever",
     ],
   },
+
   {
     name: "Excited",
     icon: "🪩",
@@ -206,6 +222,7 @@ const moods = [
       "celebrate before immediately chasing the next thing",
     ],
   },
+
   {
     name: "Tired",
     icon: "💤",
@@ -223,6 +240,7 @@ const moods = [
       "rest without negotiating with yourself",
     ],
   },
+
   {
     name: "Lost",
     icon: "🍂",
@@ -240,6 +258,7 @@ const moods = [
       "allow the answer to arrive slowly",
     ],
   },
+
   {
     name: "Overwhelmed",
     icon: "🌧️",
@@ -257,6 +276,7 @@ const moods = [
       "make the next step embarrassingly small",
     ],
   },
+
   {
     name: "Insecure",
     icon: "💜",
@@ -274,6 +294,7 @@ const moods = [
       "remember you see yourself from much closer than everyone else does",
     ],
   },
+
   {
     name: "Hopeful",
     icon: "🌱",
@@ -291,6 +312,7 @@ const moods = [
       "leave some room for surprise",
     ],
   },
+
   {
     name: "Empty",
     icon: "🖤",
@@ -309,6 +331,7 @@ const moods = [
       "do one small physical thing like washing your face",
     ],
   },
+
   {
     name: "Confident",
     icon: "🎀",
@@ -317,7 +340,8 @@ const moods = [
     visual: "editorial · cherry red · flash",
     message:
       "take up the room. you were never meant to make yourself smaller.",
-    prompt: "okay main character, what's making you feel like this?",
+    prompt:
+      "okay main character, what's making you feel like this?",
     things: [
       "wear the thing",
       "send the application",
@@ -326,6 +350,7 @@ const moods = [
       "don't shrink the win when you tell someone",
     ],
   },
+
   {
     name: "Grateful",
     icon: "🌸",
@@ -334,7 +359,8 @@ const moods = [
     visual: "pressed flowers · terracotta · scrapbook",
     message:
       "look around. some of the things you once wished for are already here.",
-    prompt: "what tiny thing are you glad existed today?",
+    prompt:
+      "what tiny thing are you glad existed today?",
     things: [
       "write three ordinary things you loved",
       "tell someone you appreciate them",
@@ -343,6 +369,7 @@ const moods = [
       "stay with the feeling for ten more seconds",
     ],
   },
+
   {
     name: "Motivated",
     icon: "✨",
@@ -360,14 +387,17 @@ const moods = [
       "stop planning when it's time to move",
     ],
   },
+
   {
     name: "Cozy",
     icon: "🕯️",
     colors: ["#3D291F", "#A46D42", "#E0A85F"],
     text: "#FFF1DC",
     visual: "coffee · candles · books · rain",
-    message: "the world can wait outside for a while.",
-    prompt: "what would make tonight feel even softer?",
+    message:
+      "the world can wait outside for a while.",
+    prompt:
+      "what would make tonight feel even softer?",
     things: [
       "make something warm",
       "turn off the big light",
@@ -376,6 +406,7 @@ const moods = [
       "let tonight be small",
     ],
   },
+
   {
     name: "Curious",
     icon: "🪐",
@@ -384,7 +415,8 @@ const moods = [
     visual: "space · ultraviolet · strange ideas",
     message:
       "follow the thing that makes you wonder what happens next.",
-    prompt: "what rabbit hole are we going down today?",
+    prompt:
+      "what rabbit hole are we going down today?",
     things: [
       "look up the strange question",
       "save the idea",
@@ -393,6 +425,7 @@ const moods = [
       "make something just to see what happens",
     ],
   },
+
   {
     name: "Romantic",
     icon: "💌",
@@ -401,7 +434,8 @@ const moods = [
     visual: "plum · champagne · candlelight",
     message:
       "maybe ordinary life deserves to be romanticised a little.",
-    prompt: "what feels beautiful to you right now?",
+    prompt:
+      "what feels beautiful to you right now?",
     things: [
       "play the song",
       "light the candle",
@@ -410,6 +444,7 @@ const moods = [
       "make an ordinary evening feel intentional",
     ],
   },
+
   {
     name: "Free",
     icon: "🌊",
@@ -418,7 +453,8 @@ const moods = [
     visual: "ocean · linen · endless sky",
     message:
       "you don't have to know where you're going to enjoy the open road.",
-    prompt: "what do you wish you could drop everything and do?",
+    prompt:
+      "what do you wish you could drop everything and do?",
     things: [
       "go somewhere without a productivity goal",
       "put your phone away",
@@ -436,24 +472,106 @@ const moods = [
 export default function App() {
   const [selectedMood, setSelectedMood] = useState(null);
   const [previewMood, setPreviewMood] = useState(null);
+
   const [finderOpen, setFinderOpen] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const [user, setUser] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
 
   const preview = previewMood || {
     colors: ["#D8DFC7", "#91AA72", "#EEE2C5"],
   };
 
+  /* =======================================================
+     SUPABASE SESSION
+     ======================================================= */
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!mounted) return;
+
+        if (error) {
+          console.error(
+            "Session error:",
+            error
+          );
+        }
+
+        setUser(
+          data.session?.user ??
+            null
+        );
+
+        setSessionLoading(false);
+      });
+
+    const {
+      data: {
+        subscription,
+      },
+    } =
+      supabase.auth.onAuthStateChange(
+        (_event, session) => {
+          if (!mounted) return;
+
+          setUser(
+            session?.user ??
+              null
+          );
+
+          setSessionLoading(false);
+        }
+      );
+
+    return () => {
+      mounted = false;
+
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  /* =======================================================
+     MOOD WORLD
+     ======================================================= */
+
   if (selectedMood) {
     return (
       <>
         <style>{styles}</style>
+
         <MoodWorld
           mood={selectedMood}
-          onBack={() => setSelectedMood(null)}
+          user={user}
+          onNeedAuth={() =>
+            setAuthOpen(true)
+          }
+          onBack={() =>
+            setSelectedMood(null)
+          }
         />
+
+        <AnimatePresence>
+          {authOpen && (
+            <AuthModal
+              onClose={() =>
+                setAuthOpen(false)
+              }
+            />
+          )}
+        </AnimatePresence>
       </>
     );
   }
+
+  /* =======================================================
+     HOME
+     ======================================================= */
 
   return (
     <>
@@ -462,9 +580,14 @@ export default function App() {
       <main
         className="solune"
         style={{
-          "--preview1": preview.colors[0],
-          "--preview2": preview.colors[1],
-          "--preview3": preview.colors[2],
+          "--preview1":
+            preview.colors[0],
+
+          "--preview2":
+            preview.colors[1],
+
+          "--preview3":
+            preview.colors[2],
         }}
       >
         <div className="grain" />
@@ -475,7 +598,8 @@ export default function App() {
             onClick={() =>
               window.scrollTo({
                 top: 0,
-                behavior: "smooth",
+                behavior:
+                  "smooth",
               })
             }
           >
@@ -483,13 +607,43 @@ export default function App() {
           </button>
 
           <div className="nav-links">
-            <a href="#feelings">feelings</a>
+            <a href="#feelings">
+              feelings
+            </a>
 
-            <button onClick={() => setSpaceOpen(true)}>
-              my space
+            <button
+              className="account-nav"
+              disabled={
+                sessionLoading
+              }
+              onClick={() => {
+                if (user) {
+                  setSpaceOpen(
+                    true
+                  );
+                } else {
+                  setAuthOpen(
+                    true
+                  );
+                }
+              }}
+            >
+              <UserRound
+                size={13}
+                strokeWidth={1.3}
+              />
+
+              {sessionLoading
+                ? "..."
+                : user
+                ? "my space"
+                : "log in"}
             </button>
 
-            <Moon size={15} strokeWidth={1.3} />
+            <Moon
+              size={15}
+              strokeWidth={1.3}
+            />
           </div>
         </nav>
 
@@ -498,14 +652,25 @@ export default function App() {
 
           <motion.div
             className="hero-content"
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1 }}
+            initial={{
+              opacity: 0,
+              y: 25,
+            }}
+            animate={{
+              opacity: 1,
+              y: 0,
+            }}
+            transition={{
+              duration: 1,
+            }}
           >
-            <span className="hero-moon">☾</span>
+            <span className="hero-moon">
+              ☾
+            </span>
 
             <p className="overline">
-              A LITTLE CORNER OF THE UNIVERSE
+              A LITTLE CORNER OF THE
+              UNIVERSE
             </p>
 
             <h1>solune.</h1>
@@ -515,91 +680,181 @@ export default function App() {
             </p>
 
             <p className="handwriting">
-              a little space for whatever today is.
+              a little space for
+              whatever today is.
             </p>
 
             <FloatingMoods
-              setPreviewMood={setPreviewMood}
-              setSelectedMood={setSelectedMood}
+              setPreviewMood={
+                setPreviewMood
+              }
+              setSelectedMood={
+                setSelectedMood
+              }
             />
 
-            <a className="explore" href="#feelings">
+            <a
+              className="explore"
+              href="#feelings"
+            >
               explore all feelings
-              <ChevronDown size={14} />
+
+              <ChevronDown
+                size={14}
+              />
             </a>
           </motion.div>
         </section>
 
-        <section className="feelings" id="feelings">
+        <section
+          className="feelings"
+          id="feelings"
+        >
           <div className="section-heading">
-            <p>01 — YOUR INNER WEATHER</p>
+            <p>
+              01 — YOUR INNER
+              WEATHER
+            </p>
 
-            <h2>what does today feel like?</h2>
+            <h2>
+              what does today feel
+              like?
+            </h2>
 
             <span>
-              hover around. take your time. choose whatever
-              feels closest.
+              hover around. take
+              your time. choose
+              whatever feels
+              closest.
             </span>
           </div>
 
           <div className="mood-grid">
-            {moods.map((mood, index) => (
-              <motion.button
-                key={mood.name}
-                className="mood-card"
-                style={{
-                  "--m1": mood.colors[0],
-                  "--m2": mood.colors[1],
-                  "--m3": mood.colors[2],
-                  "--mt": mood.text,
-                }}
-                onMouseEnter={() => setPreviewMood(mood)}
-                onMouseLeave={() => setPreviewMood(null)}
-                onClick={() => setSelectedMood(mood)}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  delay: (index % 4) * 0.04,
-                }}
-                whileHover={{ y: -7 }}
-              >
-                <span className="number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+            {moods.map(
+              (mood, index) => (
+                <motion.button
+                  key={
+                    mood.name
+                  }
+                  className="mood-card"
+                  style={{
+                    "--m1":
+                      mood
+                        .colors[0],
 
-                <span className="mood-icon">
-                  {mood.icon}
-                </span>
+                    "--m2":
+                      mood
+                        .colors[1],
 
-                <strong>
-                  {mood.name.toLowerCase()}
-                </strong>
+                    "--m3":
+                      mood
+                        .colors[2],
 
-                <p>{mood.visual}</p>
+                    "--mt":
+                      mood.text,
+                  }}
+                  onMouseEnter={() =>
+                    setPreviewMood(
+                      mood
+                    )
+                  }
+                  onMouseLeave={() =>
+                    setPreviewMood(
+                      null
+                    )
+                  }
+                  onClick={() =>
+                    setSelectedMood(
+                      mood
+                    )
+                  }
+                  initial={{
+                    opacity: 0,
+                    y: 20,
+                  }}
+                  whileInView={{
+                    opacity: 1,
+                    y: 0,
+                  }}
+                  viewport={{
+                    once: true,
+                  }}
+                  transition={{
+                    delay:
+                      (index %
+                        4) *
+                      0.04,
+                  }}
+                  whileHover={{
+                    y: -7,
+                  }}
+                >
+                  <span className="number">
+                    {String(
+                      index +
+                        1
+                    ).padStart(
+                      2,
+                      "0"
+                    )}
+                  </span>
 
-                <small>enter ↗</small>
-              </motion.button>
-            ))}
+                  <span className="mood-icon">
+                    {
+                      mood.icon
+                    }
+                  </span>
+
+                  <strong>
+                    {mood.name.toLowerCase()}
+                  </strong>
+
+                  <p>
+                    {
+                      mood.visual
+                    }
+                  </p>
+
+                  <small>
+                    enter ↗
+                  </small>
+                </motion.button>
+              )
+            )}
           </div>
 
           <div className="unknown">
-            <p>can't quite name it?</p>
+            <p>
+              can't quite name it?
+            </p>
 
-            <button onClick={() => setFinderOpen(true)}>
-              i don't know what i'm feeling
+            <button
+              onClick={() =>
+                setFinderOpen(
+                  true
+                )
+              }
+            >
+              i don't know what i'm
+              feeling
             </button>
           </div>
 
           <footer>
-            <Moon size={15} strokeWidth={1.2} />
+            <Moon
+              size={15}
+              strokeWidth={1.2}
+            />
 
             <p>
-              there's room here for whatever you're feeling.
+              there's room here for
+              whatever you're
+              feeling.
             </p>
 
             <small>
-              solune · made for the in-between moments
+              solune · made for the
+              in-between moments
             </small>
           </footer>
         </section>
@@ -607,17 +862,44 @@ export default function App() {
         <AnimatePresence>
           {finderOpen && (
             <FeelingFinder
-              onClose={() => setFinderOpen(false)}
-              onSelect={(mood) => {
-                setFinderOpen(false);
-                setSelectedMood(mood);
+              onClose={() =>
+                setFinderOpen(
+                  false
+                )
+              }
+              onSelect={(
+                mood
+              ) => {
+                setFinderOpen(
+                  false
+                );
+
+                setSelectedMood(
+                  mood
+                );
               }}
             />
           )}
 
-          {spaceOpen && (
-            <MySpace
-              onClose={() => setSpaceOpen(false)}
+          {spaceOpen &&
+            user && (
+              <MySpace
+                user={user}
+                onClose={() =>
+                  setSpaceOpen(
+                    false
+                  )
+                }
+              />
+            )}
+
+          {authOpen && (
+            <AuthModal
+              onClose={() =>
+                setAuthOpen(
+                  false
+                )
+              }
             />
           )}
         </AnimatePresence>
@@ -634,15 +916,27 @@ function WindowScene() {
   return (
     <div className="window-scene">
       <div className="sky" />
+
       <div className="far-trees" />
+
       <div className="meadow" />
+
       <div className="sunbeam" />
 
       <motion.div
         className="curtain left-curtain"
         animate={{
-          rotate: [-2, 1, -2],
-          x: [0, 5, 0],
+          rotate: [
+            -2,
+            1,
+            -2,
+          ],
+
+          x: [
+            0,
+            5,
+            0,
+          ],
         }}
         transition={{
           duration: 7,
@@ -654,8 +948,17 @@ function WindowScene() {
       <motion.div
         className="curtain right-curtain"
         animate={{
-          rotate: [2, -1, 2],
-          x: [0, -5, 0],
+          rotate: [
+            2,
+            -1,
+            2,
+          ],
+
+          x: [
+            0,
+            -5,
+            0,
+          ],
         }}
         transition={{
           duration: 8,
@@ -665,12 +968,20 @@ function WindowScene() {
       />
 
       <div className="frame frame-left" />
+
       <div className="frame frame-right" />
+
       <div className="frame frame-top" />
 
       <motion.div
         className="flowers"
-        animate={{ y: [0, -4, 0] }}
+        animate={{
+          y: [
+            0,
+            -4,
+            0,
+          ],
+        }}
         transition={{
           duration: 5,
           repeat: Infinity,
@@ -703,29 +1014,54 @@ function FloatingMoods({
 
   return (
     <div className="floating-moods">
-      {featured.map((mood, index) => (
-        <motion.button
-          key={mood.name}
-          className={`floating-mood float-${index}`}
-          onMouseEnter={() => setPreviewMood(mood)}
-          onMouseLeave={() => setPreviewMood(null)}
-          onClick={() => setSelectedMood(mood)}
-          animate={{
-            y: [
-              0,
-              index % 2 === 0 ? -8 : 8,
-              0,
-            ],
-          }}
-          transition={{
-            duration: 4 + index * 0.4,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          {mood.icon} {mood.name.toLowerCase()}
-        </motion.button>
-      ))}
+      {featured.map(
+        (mood, index) => (
+          <motion.button
+            key={mood.name}
+            className={`floating-mood float-${index}`}
+            onMouseEnter={() =>
+              setPreviewMood(
+                mood
+              )
+            }
+            onMouseLeave={() =>
+              setPreviewMood(
+                null
+              )
+            }
+            onClick={() =>
+              setSelectedMood(
+                mood
+              )
+            }
+            animate={{
+              y: [
+                0,
+                index % 2 ===
+                0
+                  ? -8
+                  : 8,
+                0,
+              ],
+            }}
+            transition={{
+              duration:
+                4 +
+                index *
+                  0.4,
+
+              repeat:
+                Infinity,
+
+              ease:
+                "easeInOut",
+            }}
+          >
+            {mood.icon}{" "}
+            {mood.name.toLowerCase()}
+          </motion.button>
+        )
+      )}
     </div>
   );
 }
@@ -734,55 +1070,90 @@ function FloatingMoods({
    MOOD WORLD
    ========================================================= */
 
-function MoodWorld({ mood, onBack }) {
-  const [panel, setPanel] = useState(null);
+function MoodWorld({
+  mood,
+  user,
+  onNeedAuth,
+  onBack,
+}) {
+  const [panel, setPanel] =
+    useState(null);
 
   return (
     <motion.main
       className={`world world-${mood.name.toLowerCase()}`}
       style={{
-        "--c1": mood.colors[0],
-        "--c2": mood.colors[1],
-        "--c3": mood.colors[2],
-        "--text": mood.text,
+        "--c1":
+          mood.colors[0],
+
+        "--c2":
+          mood.colors[1],
+
+        "--c3":
+          mood.colors[2],
+
+        "--text":
+          mood.text,
       }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.7 }}
+      initial={{
+        opacity: 0,
+      }}
+      animate={{
+        opacity: 1,
+      }}
+      transition={{
+        duration: 0.7,
+      }}
     >
       <div className="world-grain" />
 
       <div className="world-glow glow-one" />
+
       <div className="world-glow glow-two" />
 
       <nav className="world-nav">
         <button onClick={onBack}>
-          <ArrowLeft size={15} />
+          <ArrowLeft
+            size={15}
+          />
+
           feelings
         </button>
 
         <span>solune.</span>
 
         <p>
-          {mood.icon} {mood.name.toLowerCase()}
+          {mood.icon}{" "}
+          {mood.name.toLowerCase()}
         </p>
       </nav>
 
       <section className="world-hero">
         <motion.div
-          initial={{ opacity: 0, y: 35 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9 }}
+          initial={{
+            opacity: 0,
+            y: 35,
+          }}
+          animate={{
+            opacity: 1,
+            y: 0,
+          }}
+          transition={{
+            duration: 0.9,
+          }}
         >
           <span className="world-icon">
             {mood.icon}
           </span>
 
           <p className="world-label">
-            RIGHT NOW, YOU'RE FEELING
+            RIGHT NOW, YOU'RE
+            FEELING
           </p>
 
-          <h2>{mood.name.toLowerCase()}.</h2>
+          <h2>
+            {mood.name.toLowerCase()}.
+          </h2>
 
           <blockquote>
             “{mood.message}”
@@ -796,50 +1167,92 @@ function MoodWorld({ mood, onBack }) {
 
       <section className="stay">
         <p className="stay-title">
-          STAY HERE FOR A LITTLE WHILE
+          STAY HERE FOR A LITTLE
+          WHILE
         </p>
 
         <div className="features">
           <Feature
-            icon={<Music2 />}
+            icon={
+              <Music2 />
+            }
             title="listen"
             description="a soundtrack for right now"
-            onClick={() => setPanel("listen")}
+            onClick={() =>
+              setPanel(
+                "listen"
+              )
+            }
           />
 
           <Feature
-            icon={<MessageCircle />}
+            icon={
+              <MessageCircle />
+            }
             title="talk"
             description="someone's here"
-            onClick={() => setPanel("talk")}
+            onClick={() =>
+              setPanel(
+                "talk"
+              )
+            }
           />
 
           <Feature
             icon={<Wind />}
             title="breathe"
             description="take one quiet minute"
-            onClick={() => setPanel("breathe")}
+            onClick={() =>
+              setPanel(
+                "breathe"
+              )
+            }
           />
 
           <Feature
-            icon={<PenLine />}
+            icon={
+              <PenLine />
+            }
             title="write"
-            description="leave something here"
-            onClick={() => setPanel("write")}
+            description={
+              user
+                ? "save it to your space"
+                : "leave something here"
+            }
+            onClick={() => {
+              if (!user) {
+                onNeedAuth();
+                return;
+              }
+
+              setPanel(
+                "write"
+              );
+            }}
           />
 
           <Feature
             icon={<Heart />}
             title="little things"
             description="something gentle for now"
-            onClick={() => setPanel("things")}
+            onClick={() =>
+              setPanel(
+                "things"
+              )
+            }
           />
 
           <Feature
-            icon={<Share2 />}
+            icon={
+              <Share2 />
+            }
             title="capture"
             description="keep this atmosphere"
-            onClick={() => setPanel("capture")}
+            onClick={() =>
+              setPanel(
+                "capture"
+              )
+            }
           />
         </div>
       </section>
@@ -848,8 +1261,11 @@ function MoodWorld({ mood, onBack }) {
         {panel && (
           <Panel
             mood={mood}
+            user={user}
             type={panel}
-            close={() => setPanel(null)}
+            close={() =>
+              setPanel(null)
+            }
           />
         )}
       </AnimatePresence>
@@ -867,8 +1283,12 @@ function Feature({
     <motion.button
       className="feature"
       onClick={onClick}
-      whileHover={{ y: -6 }}
-      whileTap={{ scale: 0.98 }}
+      whileHover={{
+        y: -6,
+      }}
+      whileTap={{
+        scale: 0.98,
+      }}
     >
       <span className="feature-icon">
         {icon}
@@ -876,7 +1296,9 @@ function Feature({
 
       <h3>{title}</h3>
 
-      <p>{description}</p>
+      <p>
+        {description}
+      </p>
 
       <small>↗</small>
     </motion.button>
@@ -889,15 +1311,22 @@ function Feature({
 
 function Panel({
   mood,
+  user,
   type,
   close,
 }) {
   return (
     <motion.div
       className="backdrop"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      initial={{
+        opacity: 0,
+      }}
+      animate={{
+        opacity: 1,
+      }}
+      exit={{
+        opacity: 0,
+      }}
       onClick={close}
     >
       <motion.section
@@ -914,7 +1343,9 @@ function Panel({
           y: 60,
           opacity: 0,
         }}
-        onClick={(event) =>
+        onClick={(
+          event
+        ) =>
           event.stopPropagation()
         }
       >
@@ -926,28 +1357,46 @@ function Panel({
           <X size={18} />
         </button>
 
-        {type === "listen" && (
-          <Listen mood={mood} />
+        {type ===
+          "listen" && (
+          <Listen
+            mood={mood}
+          />
         )}
 
-        {type === "talk" && (
-          <Talk mood={mood} />
+        {type ===
+          "talk" && (
+          <Talk
+            mood={mood}
+          />
         )}
 
-        {type === "breathe" && (
+        {type ===
+          "breathe" && (
           <Breathe />
         )}
 
-        {type === "write" && (
-          <Journal mood={mood} />
+        {type ===
+          "write" &&
+          user && (
+            <Journal
+              mood={mood}
+              user={user}
+            />
+          )}
+
+        {type ===
+          "things" && (
+          <LittleThings
+            mood={mood}
+          />
         )}
 
-        {type === "things" && (
-          <LittleThings mood={mood} />
-        )}
-
-        {type === "capture" && (
-          <Capture mood={mood} />
+        {type ===
+          "capture" && (
+          <Capture
+            mood={mood}
+          />
         )}
       </motion.section>
     </motion.div>
@@ -959,9 +1408,10 @@ function Panel({
    ========================================================= */
 
 function Listen({ mood }) {
-  const query = encodeURIComponent(
-    `${mood.name} aesthetic playlist`
-  );
+  const query =
+    encodeURIComponent(
+      `${mood.name} aesthetic playlist`
+    );
 
   return (
     <>
@@ -970,11 +1420,13 @@ function Listen({ mood }) {
       </p>
 
       <h3 className="panel-title">
-        soundtrack for {mood.name.toLowerCase()}.
+        soundtrack for{" "}
+        {mood.name.toLowerCase()}.
       </h3>
 
       <p className="panel-description">
-        something that sounds like {mood.visual}.
+        something that sounds
+        like {mood.visual}.
       </p>
 
       <div className="playlist">
@@ -983,8 +1435,10 @@ function Listen({ mood }) {
 
           <section>
             <strong>
-              songs for this exact feeling
+              songs for this
+              exact feeling
             </strong>
+
             <small>
               solune mood mix
             </small>
@@ -995,9 +1449,13 @@ function Listen({ mood }) {
           <span>02</span>
 
           <section>
-            <strong>{mood.visual}</strong>
+            <strong>
+              {mood.visual}
+            </strong>
+
             <small>
-              atmospheric selection
+              atmospheric
+              selection
             </small>
           </section>
         </div>
@@ -1009,6 +1467,7 @@ function Listen({ mood }) {
             <strong>
               stay here awhile
             </strong>
+
             <small>
               late night mix
             </small>
@@ -1022,7 +1481,10 @@ function Listen({ mood }) {
         target="_blank"
         rel="noreferrer"
       >
-        <Music2 size={15} />
+        <Music2
+          size={15}
+        />
+
         open in Spotify ↗
       </a>
     </>
@@ -1030,24 +1492,38 @@ function Listen({ mood }) {
 }
 
 /* =========================================================
-   TALK — GEMINI AI
+   TALK — GEMINI
    ========================================================= */
 
 function Talk({ mood }) {
-  const [messages, setMessages] = useState([
+  const [
+    messages,
+    setMessages,
+  ] = useState([
     {
       from: "solune",
       text: mood.prompt,
     },
   ]);
 
-  const [input, setInput] = useState("");
-  const [thinking, setThinking] = useState(false);
+  const [input, setInput] =
+    useState("");
+
+  const [
+    thinking,
+    setThinking,
+  ] = useState(false);
 
   const send = async () => {
-    const clean = input.trim();
+    const clean =
+      input.trim();
 
-    if (!clean || thinking) return;
+    if (
+      !clean ||
+      thinking
+    ) {
+      return;
+    }
 
     const userMessage = {
       from: "you",
@@ -1059,69 +1535,97 @@ function Talk({ mood }) {
       userMessage,
     ];
 
-    setMessages(conversation);
+    setMessages(
+      conversation
+    );
+
     setInput("");
+
     setThinking(true);
 
     try {
-      const response = await fetch(
-        "/api/chat",
-        {
-          method: "POST",
+      const response =
+        await fetch(
+          "/api/chat",
+          {
+            method:
+              "POST",
 
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
 
-          body: JSON.stringify({
-            mood: mood.name,
-            messages: conversation,
-          }),
-        }
-      );
+            body:
+              JSON.stringify(
+                {
+                  mood:
+                    mood.name,
 
-      const data = await response.json();
+                  messages:
+                    conversation,
+                }
+              ),
+          }
+        );
 
-      if (!response.ok) {
+      const data =
+        await response.json();
+
+      if (
+        !response.ok
+      ) {
         throw new Error(
           data.error ||
             "Solune could not respond."
         );
       }
 
-      setMessages((old) => [
-        ...old,
-        {
-          from: "solune",
-          text: data.reply,
-        },
-      ]);
+      setMessages(
+        (old) => [
+          ...old,
+          {
+            from:
+              "solune",
+
+            text:
+              data.reply,
+          },
+        ]
+      );
     } catch (error) {
       console.error(
         "Solune AI:",
         error
       );
 
-      setMessages((old) => [
-        ...old,
-        {
-          from: "solune",
-          text:
-            "something went quiet on my side for a moment. try sending that again? ☾",
-        },
-      ]);
+      setMessages(
+        (old) => [
+          ...old,
+          {
+            from:
+              "solune",
+
+            text:
+              "something went quiet on my side for a moment. try sending that again? ☾",
+          },
+        ]
+      );
     } finally {
       setThinking(false);
     }
   };
 
-  const keyboard = (event) => {
+  const keyboard = (
+    event
+  ) => {
     if (
-      event.key === "Enter" &&
+      event.key ===
+        "Enter" &&
       !event.shiftKey
     ) {
       event.preventDefault();
+
       send();
     }
   };
@@ -1137,17 +1641,22 @@ function Talk({ mood }) {
       </h3>
 
       <p className="panel-description">
-        say it however it comes out. it doesn't
-        have to sound organised.
+        say it however it comes
+        out. it doesn't have to
+        sound organised.
       </p>
 
       <div className="chat">
         {messages.map(
-          (message, index) => (
+          (
+            message,
+            index
+          ) => (
             <motion.div
               key={`${message.from}-${index}`}
               className={`message ${
-                message.from === "solune"
+                message.from ===
+                "solune"
                   ? "solune-message"
                   : "you"
               }`}
@@ -1161,12 +1670,17 @@ function Talk({ mood }) {
               }}
             >
               <span>
-                {message.from === "solune"
+                {message.from ===
+                "solune"
                   ? "solune ✦"
                   : "you"}
               </span>
 
-              <p>{message.text}</p>
+              <p>
+                {
+                  message.text
+                }
+              </p>
             </motion.div>
           )
         )}
@@ -1183,10 +1697,13 @@ function Talk({ mood }) {
               y: 0,
             }}
           >
-            <span>solune ✦</span>
+            <span>
+              solune ✦
+            </span>
 
             <p className="thinking">
               thinking
+
               <motion.span
                 animate={{
                   opacity: [
@@ -1196,11 +1713,15 @@ function Talk({ mood }) {
                   ],
                 }}
                 transition={{
-                  duration: 1.1,
-                  repeat: Infinity,
+                  duration:
+                    1.1,
+
+                  repeat:
+                    Infinity,
                 }}
               >
-                {" "}· · ·
+                {" "}
+                · · ·
               </motion.span>
             </p>
           </motion.div>
@@ -1210,16 +1731,25 @@ function Talk({ mood }) {
       <div className="chat-box">
         <textarea
           value={input}
-          onChange={(event) =>
-            setInput(event.target.value)
+          onChange={(
+            event
+          ) =>
+            setInput(
+              event.target
+                .value
+            )
           }
-          onKeyDown={keyboard}
+          onKeyDown={
+            keyboard
+          }
           placeholder={
             thinking
               ? "solune is thinking..."
               : "say whatever is on your mind..."
           }
-          disabled={thinking}
+          disabled={
+            thinking
+          }
         />
 
         <button
@@ -1230,103 +1760,212 @@ function Talk({ mood }) {
           }
           aria-label="Send message"
         >
-          <Send size={16} />
+          <Send
+            size={16}
+          />
         </button>
       </div>
 
       <small className="mood-chat">
-        {mood.icon} talking from your{" "}
-        {mood.name.toLowerCase()} space
+        {mood.icon} talking
+        from your{" "}
+        {mood.name.toLowerCase()}{" "}
+        space
       </small>
     </>
   );
 }
 
 /* =========================================================
-   JOURNAL — STACK / NEWEST FIRST
+   CLOUD JOURNAL
    ========================================================= */
 
-function Journal({ mood }) {
-  const key = "solune-journal";
-
+function Journal({
+  mood,
+  user,
+}) {
   const [text, setText] =
     useState("");
 
-  const [entries, setEntries] =
-    useState(() => {
-      try {
-        return (
-          JSON.parse(
-            localStorage.getItem(key)
-          ) || []
+  const [
+    entries,
+    setEntries,
+  ] = useState([]);
+
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
+
+  const [
+    saving,
+    setSaving,
+  ] = useState(false);
+
+  const [
+    error,
+    setError,
+  ] = useState("");
+
+  const loadEntries =
+    async () => {
+      setLoading(true);
+
+      setError("");
+
+      const {
+        data,
+        error:
+          loadError,
+      } = await supabase
+        .from(
+          "journal_entries"
+        )
+        .select(
+          "id, content, mood, mood_icon, created_at"
+        )
+        .order(
+          "created_at",
+          {
+            ascending:
+              false,
+          }
         );
-      } catch {
-        return [];
+
+      if (loadError) {
+        console.error(
+          loadError
+        );
+
+        setError(
+          "your journal couldn't load right now."
+        );
+
+        setLoading(false);
+
+        return;
       }
-    });
 
-  const save = () => {
-    const clean = text.trim();
+      setEntries(
+        data || []
+      );
 
-    if (!clean) return;
-
-    const now = new Date();
-
-    const entry = {
-      id: Date.now(),
-      text: clean,
-      mood: mood.name,
-      icon: mood.icon,
-
-      date:
-        now.toLocaleDateString(
-          [],
-          {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          }
-        ),
-
-      time:
-        now.toLocaleTimeString(
-          [],
-          {
-            hour: "2-digit",
-            minute: "2-digit",
-          }
-        ),
+      setLoading(false);
     };
 
-    const updated = [
-      entry,
-      ...entries,
-    ];
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
 
-    setEntries(updated);
+    loadEntries();
+  }, [user?.id]);
 
-    localStorage.setItem(
-      key,
-      JSON.stringify(updated)
+  const save = async () => {
+    const clean =
+      text.trim();
+
+    if (
+      !clean ||
+      saving
+    ) {
+      return;
+    }
+
+    setSaving(true);
+
+    setError("");
+
+    const {
+      data,
+      error:
+        saveError,
+    } = await supabase
+      .from(
+        "journal_entries"
+      )
+      .insert({
+        user_id:
+          user.id,
+
+        content:
+          clean,
+
+        mood:
+          mood.name,
+
+        mood_icon:
+          mood.icon,
+      })
+      .select(
+        "id, content, mood, mood_icon, created_at"
+      )
+      .single();
+
+    if (saveError) {
+      console.error(
+        saveError
+      );
+
+      setError(
+        "that thought couldn't be saved. try once more."
+      );
+
+      setSaving(false);
+
+      return;
+    }
+
+    setEntries(
+      (old) => [
+        data,
+        ...old,
+      ]
     );
 
     setText("");
+
+    setSaving(false);
   };
 
-  const remove = (id) => {
-    const updated =
-      entries.filter(
-        (entry) =>
-          entry.id !== id
+  const remove =
+    async (id) => {
+      const {
+        error:
+          deleteError,
+      } = await supabase
+        .from(
+          "journal_entries"
+        )
+        .delete()
+        .eq(
+          "id",
+          id
+        );
+
+      if (
+        deleteError
+      ) {
+        console.error(
+          deleteError
+        );
+
+        setError(
+          "that entry couldn't be removed."
+        );
+
+        return;
+      }
+
+      setEntries(
+        (old) =>
+          old.filter(
+            (entry) =>
+              entry.id !==
+              id
+          )
       );
-
-    setEntries(updated);
-
-    localStorage.setItem(
-      key,
-      JSON.stringify(updated)
-    );
-  };
+    };
 
   return (
     <>
@@ -1339,15 +1978,21 @@ function Journal({ mood }) {
       </h3>
 
       <p className="panel-description">
-        leave something here. it'll be waiting when
-        you come back.
+        leave something here.
+        it'll be waiting in your
+        space when you come back.
       </p>
 
       <textarea
         className="journal-input"
         value={text}
-        onChange={(event) =>
-          setText(event.target.value)
+        onChange={(
+          event
+        ) =>
+          setText(
+            event.target
+              .value
+          )
         }
         placeholder="write without fixing the words..."
       />
@@ -1355,11 +2000,25 @@ function Journal({ mood }) {
       <button
         className="primary"
         onClick={save}
-        disabled={!text.trim()}
+        disabled={
+          !text.trim() ||
+          saving
+        }
       >
-        <PenLine size={14} />
-        keep it ♡
+        <PenLine
+          size={14}
+        />
+
+        {saving
+          ? "keeping it..."
+          : "keep it ♡"}
       </button>
+
+      {error && (
+        <p className="journal-error">
+          {error}
+        </p>
+      )}
 
       <div className="previous">
         <span>
@@ -1367,55 +2026,105 @@ function Journal({ mood }) {
         </span>
 
         <small>
-          newest first
+          cloud journal
         </small>
       </div>
 
       <div className="journal-stack">
-        {entries.length === 0 && (
+        {loading ? (
           <p className="no-entries">
-            nothing here yet. your first thought can
+            gathering your
+            thoughts...
+          </p>
+        ) : entries.length ===
+          0 ? (
+          <p className="no-entries">
+            nothing here yet.
+            your first thought can
             live here.
           </p>
+        ) : (
+          entries.map(
+            (entry) => {
+              const date =
+                new Date(
+                  entry.created_at
+                );
+
+              return (
+                <motion.article
+                  key={
+                    entry.id
+                  }
+                  className="journal-card"
+                  initial={{
+                    opacity: 0,
+                    y: 10,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                  }}
+                >
+                  <div className="journal-top">
+                    <span>
+                      {date.toLocaleDateString(
+                        [],
+                        {
+                          day:
+                            "2-digit",
+
+                          month:
+                            "short",
+
+                          year:
+                            "numeric",
+                        }
+                      )}{" "}
+                      ·{" "}
+                      {date.toLocaleTimeString(
+                        [],
+                        {
+                          hour:
+                            "2-digit",
+
+                          minute:
+                            "2-digit",
+                        }
+                      )}
+                    </span>
+
+                    <button
+                      onClick={() =>
+                        remove(
+                          entry.id
+                        )
+                      }
+                      aria-label="Delete journal entry"
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <p>
+                    “
+                    {
+                      entry.content
+                    }
+                    ”
+                  </p>
+
+                  <small>
+                    {
+                      entry.mood_icon
+                    }{" "}
+                    {entry.mood.toLowerCase()}
+                  </small>
+                </motion.article>
+              );
+            }
+          )
         )}
-
-        {entries.map((entry) => (
-          <motion.article
-            key={entry.id}
-            className="journal-card"
-            initial={{
-              opacity: 0,
-              y: 10,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-          >
-            <div className="journal-top">
-              <span>
-                {entry.date} · {entry.time}
-              </span>
-
-              <button
-                onClick={() =>
-                  remove(entry.id)
-                }
-              >
-                ×
-              </button>
-            </div>
-
-            <p>
-              “{entry.text}”
-            </p>
-
-            <small>
-              {entry.icon}{" "}
-              {entry.mood.toLowerCase()}
-            </small>
-          </motion.article>
-        ))}
       </div>
     </>
   );
@@ -1437,8 +2146,9 @@ function Breathe() {
       </h3>
 
       <p className="panel-description">
-        nothing else needs your attention for the
-        next few breaths.
+        nothing else needs your
+        attention for the next few
+        breaths.
       </p>
 
       <motion.div
@@ -1450,6 +2160,7 @@ function Breathe() {
             1.45,
             1,
           ],
+
           opacity: [
             0.55,
             1,
@@ -1459,7 +2170,10 @@ function Breathe() {
         }}
         transition={{
           duration: 10,
-          repeat: Infinity,
+
+          repeat:
+            Infinity,
+
           times: [
             0,
             0.4,
@@ -1472,7 +2186,8 @@ function Breathe() {
       </motion.div>
 
       <p className="breathing-text">
-        breathe in slowly · hold · let it go
+        breathe in slowly · hold ·
+        let it go
       </p>
     </>
   );
@@ -1482,7 +2197,9 @@ function Breathe() {
    LITTLE THINGS
    ========================================================= */
 
-function LittleThings({ mood }) {
+function LittleThings({
+  mood,
+}) {
   return (
     <>
       <p className="panel-label">
@@ -1495,7 +2212,10 @@ function LittleThings({ mood }) {
 
       <div className="little-things">
         {mood.things.map(
-          (thing, index) => (
+          (
+            thing,
+            index
+          ) => (
             <p key={thing}>
               <span>
                 {String(
@@ -1519,26 +2239,35 @@ function LittleThings({ mood }) {
    CAPTURE
    ========================================================= */
 
-function Capture({ mood }) {
-  const share = async () => {
-    const text =
-      `currently feeling ${mood.name.toLowerCase()} — ${mood.message} · solune`;
+function Capture({
+  mood,
+}) {
+  const share =
+    async () => {
+      const text =
+        `currently feeling ${mood.name.toLowerCase()} — ${mood.message} · solune`;
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "solune",
-          text,
-        });
-      } catch {
-        // User cancelled.
+      if (
+        navigator.share
+      ) {
+        try {
+          await navigator.share(
+            {
+              title:
+                "solune",
+
+              text,
+            }
+          );
+        } catch {
+          // user cancelled
+        }
+      } else {
+        alert(
+          "Screenshot your Solune card to share it ♡"
+        );
       }
-    } else {
-      alert(
-        "Screenshot your Solune card to share it ♡"
-      );
-    }
-  };
+    };
 
   return (
     <>
@@ -1562,7 +2291,9 @@ function Capture({ mood }) {
 
         <strong>
           {mood.icon}
+
           <br />
+
           {mood.name.toLowerCase()}.
         </strong>
 
@@ -1579,7 +2310,10 @@ function Capture({ mood }) {
         className="primary"
         onClick={share}
       >
-        <Share2 size={14} />
+        <Share2
+          size={14}
+        />
+
         share this feeling
       </button>
     </>
@@ -1597,29 +2331,36 @@ function FeelingFinder({
   const [step, setStep] =
     useState(0);
 
-  const [answers, setAnswers] =
-    useState([]);
+  const [
+    answers,
+    setAnswers,
+  ] = useState([]);
 
   const questions = [
     {
       text:
         "does your mind feel quiet or loud?",
+
       options: [
         "quiet",
         "loud",
       ],
     },
+
     {
       text:
         "does the feeling feel light or heavy?",
+
       options: [
         "light",
         "heavy",
       ],
     },
+
     {
       text:
         "do you want to sit with it or get it out?",
+
       options: [
         "sit with it",
         "get it out",
@@ -1633,8 +2374,12 @@ function FeelingFinder({
         answers.join(" ");
 
       if (
-        value.includes("loud") &&
-        value.includes("heavy")
+        value.includes(
+          "loud"
+        ) &&
+        value.includes(
+          "heavy"
+        )
       ) {
         return [
           "Overwhelmed",
@@ -1644,8 +2389,12 @@ function FeelingFinder({
       }
 
       if (
-        value.includes("quiet") &&
-        value.includes("heavy")
+        value.includes(
+          "quiet"
+        ) &&
+        value.includes(
+          "heavy"
+        )
       ) {
         return [
           "Sad",
@@ -1655,7 +2404,9 @@ function FeelingFinder({
       }
 
       if (
-        value.includes("light")
+        value.includes(
+          "light"
+        )
       ) {
         return [
           "Calm",
@@ -1671,14 +2422,19 @@ function FeelingFinder({
       ];
     }, [answers]);
 
-  const choose = (answer) => {
-    setAnswers((old) => [
-      ...old,
-      answer,
-    ]);
+  const choose = (
+    answer
+  ) => {
+    setAnswers(
+      (old) => [
+        ...old,
+        answer,
+      ]
+    );
 
     setStep(
-      (old) => old + 1
+      (old) =>
+        old + 1
     );
   };
 
@@ -1724,8 +2480,9 @@ function FeelingFinder({
 
             <h3>
               {
-                questions[step]
-                  .text
+                questions[
+                  step
+                ].text
               }
             </h3>
 
@@ -1733,9 +2490,13 @@ function FeelingFinder({
               {questions[
                 step
               ].options.map(
-                (option) => (
+                (
+                  option
+                ) => (
                   <button
-                    key={option}
+                    key={
+                      option
+                    }
                     onClick={() =>
                       choose(
                         option
@@ -1751,33 +2512,43 @@ function FeelingFinder({
         ) : (
           <>
             <p className="panel-label">
-              MAYBE YOU'RE SOMEWHERE AROUND...
+              MAYBE YOU'RE
+              SOMEWHERE AROUND...
             </p>
 
             <h3>
-              see if one of these feels close.
+              see if one of these
+              feels close.
             </h3>
 
             <div className="finder-options">
               {suggestions.map(
-                (name) => {
+                (
+                  name
+                ) => {
                   const mood =
                     moods.find(
-                      (item) =>
+                      (
+                        item
+                      ) =>
                         item.name ===
                         name
                     );
 
                   return (
                     <button
-                      key={name}
+                      key={
+                        name
+                      }
                       onClick={() =>
                         onSelect(
                           mood
                         )
                       }
                     >
-                      {mood.icon}{" "}
+                      {
+                        mood.icon
+                      }{" "}
                       {name.toLowerCase()}
                     </button>
                   );
@@ -1792,23 +2563,102 @@ function FeelingFinder({
 }
 
 /* =========================================================
-   MY SPACE
+   MY SPACE — CLOUD DATA
    ========================================================= */
 
-function MySpace({ onClose }) {
-  const entries = useMemo(() => {
-    try {
-      return (
-        JSON.parse(
-          localStorage.getItem(
-            "solune-journal"
+function MySpace({
+  user,
+  onClose,
+}) {
+  const [
+    entries,
+    setEntries,
+  ] = useState([]);
+
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
+
+  const [
+    error,
+    setError,
+  ] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const load =
+      async () => {
+        setLoading(true);
+
+        const {
+          data,
+          error:
+            loadError,
+        } = await supabase
+          .from(
+            "journal_entries"
           )
-        ) || []
-      );
-    } catch {
-      return [];
-    }
-  }, []);
+          .select(
+            "id, content, mood, mood_icon, created_at"
+          )
+          .order(
+            "created_at",
+            {
+              ascending:
+                false,
+            }
+          );
+
+        if (!active) {
+          return;
+        }
+
+        if (
+          loadError
+        ) {
+          console.error(
+            loadError
+          );
+
+          setError(
+            "your space couldn't load right now."
+          );
+
+          setLoading(false);
+
+          return;
+        }
+
+        setEntries(
+          data || []
+        );
+
+        setLoading(false);
+      };
+
+    load();
+
+    return () => {
+      active = false;
+    };
+  }, [user.id]);
+
+  const logout =
+    async () => {
+      await supabase.auth.signOut();
+
+      onClose();
+    };
+
+  const moodCount =
+    new Set(
+      entries.map(
+        (entry) =>
+          entry.mood
+      )
+    ).size;
 
   return (
     <motion.div
@@ -1822,6 +2672,7 @@ function MySpace({ onClose }) {
       exit={{
         opacity: 0,
       }}
+      onClick={onClose}
     >
       <motion.section
         className="finder my-space"
@@ -1833,6 +2684,11 @@ function MySpace({ onClose }) {
           y: 0,
           opacity: 1,
         }}
+        onClick={(
+          event
+        ) =>
+          event.stopPropagation()
+        }
       >
         <button
           className="close"
@@ -1850,8 +2706,26 @@ function MySpace({ onClose }) {
         </h3>
 
         <p className="panel-description">
-          thoughts you've left behind in Solune.
+          your thoughts are saved
+          to your Solune account.
         </p>
+
+        <div className="account-row">
+          <span>
+            {user.email}
+          </span>
+
+          <button
+            className="logout-button"
+            onClick={logout}
+          >
+            <LogOut
+              size={13}
+            />
+
+            log out
+          </button>
+        </div>
 
         <div className="space-stats">
           <div>
@@ -1866,14 +2740,7 @@ function MySpace({ onClose }) {
 
           <div>
             <strong>
-              {
-                new Set(
-                  entries.map(
-                    (entry) =>
-                      entry.mood
-                  )
-                ).size
-              }
+              {moodCount}
             </strong>
 
             <span>
@@ -1882,33 +2749,88 @@ function MySpace({ onClose }) {
           </div>
         </div>
 
+        {error && (
+          <p className="journal-error">
+            {error}
+          </p>
+        )}
+
         <div className="space-journal">
-          {entries.length === 0 ? (
+          {loading ? (
             <p className="no-entries">
-              your space is still quiet. write something
-              inside a mood world and it'll appear here.
+              gathering your
+              space...
+            </p>
+          ) : entries.length ===
+            0 ? (
+            <p className="no-entries">
+              your space is still
+              quiet. write
+              something inside a
+              mood world and it'll
+              appear here.
             </p>
           ) : (
             entries.map(
-              (entry) => (
-                <article
-                  key={entry.id}
-                  className="space-entry"
-                >
-                  <small>
-                    {entry.date} · {entry.time}
-                  </small>
+              (
+                entry
+              ) => {
+                const date =
+                  new Date(
+                    entry.created_at
+                  );
 
-                  <p>
-                    “{entry.text}”
-                  </p>
+                return (
+                  <article
+                    key={
+                      entry.id
+                    }
+                    className="space-entry"
+                  >
+                    <small>
+                      {date.toLocaleDateString(
+                        [],
+                        {
+                          day:
+                            "2-digit",
 
-                  <span>
-                    {entry.icon}{" "}
-                    {entry.mood.toLowerCase()}
-                  </span>
-                </article>
-              )
+                          month:
+                            "short",
+
+                          year:
+                            "numeric",
+                        }
+                      )}{" "}
+                      ·{" "}
+                      {date.toLocaleTimeString(
+                        [],
+                        {
+                          hour:
+                            "2-digit",
+
+                          minute:
+                            "2-digit",
+                        }
+                      )}
+                    </small>
+
+                    <p>
+                      “
+                      {
+                        entry.content
+                      }
+                      ”
+                    </p>
+
+                    <span>
+                      {
+                        entry.mood_icon
+                      }{" "}
+                      {entry.mood.toLowerCase()}
+                    </span>
+                  </article>
+                );
+              }
             )
           )}
         </div>
@@ -1918,7 +2840,7 @@ function MySpace({ onClose }) {
 }
 
 /* =========================================================
-   ALL CSS
+   STYLES
    ========================================================= */
 
 const styles = `
@@ -1951,10 +2873,6 @@ button:disabled {
   cursor: default;
   opacity: .45;
 }
-
-/* =========================================================
-   HOME
-   ========================================================= */
 
 .solune {
   min-height: 100vh;
@@ -1990,9 +2908,7 @@ button:disabled {
     url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
 }
 
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
+/* NAVIGATION */
 
 .navigation {
   height: 78px;
@@ -2032,9 +2948,13 @@ button:disabled {
   letter-spacing: .12em;
 }
 
-/* =========================================================
-   HERO
-   ========================================================= */
+.account-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* HERO */
 
 .hero {
   min-height: 850px;
@@ -2178,21 +3098,18 @@ button:disabled {
 
 .frame-left {
   left: 7%;
-
   width: 14px;
   height: 100%;
 }
 
 .frame-right {
   right: 7%;
-
   width: 14px;
   height: 100%;
 }
 
 .frame-top {
   top: 0;
-
   width: 100%;
   height: 13px;
 }
@@ -2249,9 +3166,7 @@ button:disabled {
     );
 
   font-weight: 400;
-
   line-height: .85;
-
   letter-spacing: -.04em;
 
   text-shadow:
@@ -2274,15 +3189,11 @@ button:disabled {
   font-size: 22px;
 }
 
-/* =========================================================
-   FLOATING MOODS
-   ========================================================= */
+/* FLOATING MOODS */
 
 .floating-moods {
   height: 190px;
-
   margin-top: 20px;
-
   position: relative;
 }
 
@@ -2360,15 +3271,12 @@ button:disabled {
 
 .explore {
   display: inline-flex;
-
   align-items: center;
-
   gap: 8px;
 
   padding: 7px 3px;
 
   color: inherit;
-
   text-decoration: none;
 
   border-bottom:
@@ -2378,9 +3286,7 @@ button:disabled {
   letter-spacing: .13em;
 }
 
-/* =========================================================
-   MOOD GRID
-   ========================================================= */
+/* FEELINGS */
 
 .feelings {
   position: relative;
@@ -2397,14 +3303,12 @@ button:disabled {
 
 .section-heading {
   max-width: 1260px;
-
   margin: 0 auto 60px;
 }
 
 .section-heading > p {
   font-size: 9px;
   letter-spacing: .28em;
-
   opacity: .45;
 }
 
@@ -2427,13 +3331,11 @@ button:disabled {
   font-family: 'Caveat', cursive;
 
   font-size: 20px;
-
   opacity: .65;
 }
 
 .mood-grid {
   max-width: 1260px;
-
   margin: auto;
 
   display: grid;
@@ -2491,21 +3393,17 @@ button:disabled {
 
 .mood-icon {
   display: block;
-
   margin-top: 58px;
-
   font-size: 31px;
 }
 
 .mood-card strong {
   display: block;
-
   margin-top: 8px;
 
   font-family: 'Italiana', serif;
 
   font-size: 28px;
-
   font-weight: 400;
 }
 
@@ -2522,24 +3420,20 @@ button:disabled {
 
 .mood-card small {
   position: absolute;
-
   right: 20px;
   bottom: 22px;
 
   font-size: 9px;
-
   opacity: .45;
 }
 
 .unknown {
   margin: 70px auto;
-
   text-align: center;
 }
 
 .unknown p {
   font-family: 'Caveat', cursive;
-
   font-size: 21px;
 }
 
@@ -2547,7 +3441,6 @@ button:disabled {
   padding: 12px 20px;
 
   color: inherit;
-
   background: transparent;
 
   border:
@@ -2558,27 +3451,21 @@ button:disabled {
 
 footer {
   margin-top: 120px;
-
   text-align: center;
-
   opacity: .55;
 }
 
 footer p {
   font-family: 'Italiana', serif;
-
   font-size: 20px;
 }
 
 footer small {
   font-size: 8px;
-
   letter-spacing: .15em;
 }
 
-/* =========================================================
-   MOOD WORLD
-   ========================================================= */
+/* WORLD */
 
 .world {
   min-height: 100vh;
@@ -2621,14 +3508,12 @@ footer small {
 .glow-one {
   right: -100px;
   top: -100px;
-
   background: var(--c3);
 }
 
 .glow-two {
   left: -150px;
   bottom: -150px;
-
   background: var(--c2);
 }
 
@@ -2660,13 +3545,10 @@ footer small {
 
 .world-nav button {
   display: flex;
-
   align-items: center;
-
   gap: 7px;
 
   border: 0;
-
   background: transparent;
 
   color: inherit;
@@ -2676,7 +3558,6 @@ footer small {
 
 .world-nav > span {
   font-family: 'Italiana', serif;
-
   font-size: 25px;
 }
 
@@ -2708,7 +3589,6 @@ footer small {
   margin-top: 28px;
 
   font-size: 8px;
-
   letter-spacing: .3em;
 }
 
@@ -2725,7 +3605,6 @@ footer small {
     );
 
   font-weight: 400;
-
   line-height: .85;
 }
 
@@ -2756,9 +3635,7 @@ footer small {
   opacity: .65;
 }
 
-/* =========================================================
-   FEATURES
-   ========================================================= */
+/* FEATURES */
 
 .stay {
   padding:
@@ -2767,7 +3644,6 @@ footer small {
     130px;
 
   position: relative;
-
   z-index: 3;
 }
 
@@ -2777,13 +3653,11 @@ footer small {
   text-align: center;
 
   font-size: 8px;
-
   letter-spacing: .28em;
 }
 
 .features {
   max-width: 1100px;
-
   margin: auto;
 
   display: grid;
@@ -2824,7 +3698,6 @@ footer small {
 
 .feature-icon svg {
   width: 19px;
-
   stroke-width: 1.2;
 }
 
@@ -2834,13 +3707,11 @@ footer small {
   font-family: 'Italiana', serif;
 
   font-size: 30px;
-
   font-weight: 400;
 }
 
 .feature p {
   font-size: 10px;
-
   opacity: .55;
 }
 
@@ -2853,19 +3724,15 @@ footer small {
   opacity: .5;
 }
 
-/* =========================================================
-   MODAL / PANEL
-   ========================================================= */
+/* MODALS */
 
 .backdrop {
   position: fixed;
-
   inset: 0;
 
   z-index: 100;
 
   display: grid;
-
   place-items: center;
 
   padding: 20px;
@@ -2904,7 +3771,6 @@ footer small {
 
 .finder {
   background: #f5f0e7;
-
   color: #302d28;
 }
 
@@ -2915,9 +3781,7 @@ footer small {
   top: 22px;
 
   border: 0;
-
   background: transparent;
-
   color: inherit;
 }
 
@@ -2925,7 +3789,6 @@ footer small {
   margin: 0;
 
   font-size: 8px;
-
   letter-spacing: .28em;
 
   opacity: .5;
@@ -2938,7 +3801,6 @@ footer small {
   font-family: 'Italiana', serif;
 
   font-size: 42px;
-
   font-weight: 400;
 }
 
@@ -2954,9 +3816,7 @@ footer small {
 
 .primary {
   display: inline-flex;
-
   align-items: center;
-
   gap: 8px;
 
   padding: 13px 18px;
@@ -2972,18 +3832,63 @@ footer small {
     var(--c1, #f5f0e7);
 
   font-size: 10px;
-
   letter-spacing: .08em;
 }
 
-/* =========================================================
-   TALK PANEL — COMPACT CHAT
-   ========================================================= */
+/* PLAYLIST */
 
-/*
-   Only the Talk popup is slightly narrower.
-   The outer modal still remains spacious.
-*/
+.playlist {
+  margin: 30px 0;
+
+  border-top:
+    1px solid
+    color-mix(
+      in srgb,
+      var(--text) 15%,
+      transparent
+    );
+}
+
+.playlist > div {
+  display: grid;
+
+  grid-template-columns:
+    45px 1fr;
+
+  padding: 17px 0;
+
+  border-bottom:
+    1px solid
+    color-mix(
+      in srgb,
+      var(--text) 15%,
+      transparent
+    );
+}
+
+.playlist > div > span {
+  font-size: 8px;
+  opacity: .4;
+}
+
+.playlist section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.playlist strong {
+  font-family: 'Italiana', serif;
+
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.playlist small {
+  opacity: .45;
+}
+
+/* TALK */
 
 .panel-talk {
   width: min(650px, 92vw);
@@ -2992,14 +3897,6 @@ footer small {
 
   padding: 42px;
 }
-
-/*
-   The chat container itself DOES NOT have
-   a border/background.
-
-   Each individual message gets its own
-   small bubble fitted to its text.
-*/
 
 .chat {
   width: 100%;
@@ -3020,12 +3917,6 @@ footer small {
 
   overflow-y: auto;
 }
-
-/*
-   THIS is the important fix:
-   message width is fit-content.
-   No giant empty message rectangle.
-*/
 
 .message {
   width: fit-content;
@@ -3083,7 +3974,6 @@ footer small {
   margin: 0 0 5px;
 
   font-size: 7px;
-
   letter-spacing: .12em;
 
   opacity: .45;
@@ -3093,7 +3983,6 @@ footer small {
   margin: 0;
 
   font-size: 14px;
-
   line-height: 1.5;
 }
 
@@ -3147,7 +4036,6 @@ footer small {
 
 .chat-box button {
   width: 48px;
-
   height: 52px;
 
   display: grid;
@@ -3173,68 +4061,7 @@ footer small {
   opacity: .42;
 }
 
-/* =========================================================
-   PLAYLIST
-   ========================================================= */
-
-.playlist {
-  margin: 30px 0;
-
-  border-top:
-    1px solid
-    color-mix(
-      in srgb,
-      var(--text) 15%,
-      transparent
-    );
-}
-
-.playlist > div {
-  display: grid;
-
-  grid-template-columns:
-    45px 1fr;
-
-  padding: 17px 0;
-
-  border-bottom:
-    1px solid
-    color-mix(
-      in srgb,
-      var(--text) 15%,
-      transparent
-    );
-}
-
-.playlist > div > span {
-  font-size: 8px;
-
-  opacity: .4;
-}
-
-.playlist section {
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 5px;
-}
-
-.playlist strong {
-  font-family: 'Italiana', serif;
-
-  font-size: 18px;
-
-  font-weight: 400;
-}
-
-.playlist small {
-  opacity: .45;
-}
-
-/* =========================================================
-   JOURNAL
-   ========================================================= */
+/* JOURNAL */
 
 .journal-input {
   width: 100%;
@@ -3281,7 +4108,6 @@ footer small {
     );
 
   font-size: 8px;
-
   letter-spacing: .16em;
 }
 
@@ -3316,7 +4142,6 @@ footer small {
   justify-content: space-between;
 
   font-size: 8px;
-
   letter-spacing: .1em;
 
   opacity: .5;
@@ -3350,9 +4175,17 @@ footer small {
   opacity: .5;
 }
 
-/* =========================================================
-   BREATHING
-   ========================================================= */
+.journal-error {
+  margin-top: 15px;
+
+  font-size: 10px;
+
+  line-height: 1.5;
+
+  opacity: .75;
+}
+
+/* BREATHING */
 
 .breathing {
   width: 150px;
@@ -3385,9 +4218,7 @@ footer small {
   opacity: .55;
 }
 
-/* =========================================================
-   LITTLE THINGS
-   ========================================================= */
+/* LITTLE THINGS */
 
 .little-things p {
   margin: 0;
@@ -3420,9 +4251,7 @@ footer small {
   opacity: .4;
 }
 
-/* =========================================================
-   CAPTURE
-   ========================================================= */
+/* CAPTURE */
 
 .capture {
   width: min(380px, 100%);
@@ -3494,9 +4323,7 @@ footer small {
   opacity: .45;
 }
 
-/* =========================================================
-   FEELING FINDER
-   ========================================================= */
+/* FINDER */
 
 .finder-options {
   display: flex;
@@ -3522,12 +4349,67 @@ footer small {
   color: inherit;
 }
 
-/* =========================================================
-   MY SPACE
-   ========================================================= */
+/* MY SPACE */
 
 .my-space {
   width: min(820px, 96vw);
+}
+
+.account-row {
+  margin: 25px 0 5px;
+
+  padding: 14px 0;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+  border-top:
+    1px solid rgba(40, 40, 30, .14);
+
+  border-bottom:
+    1px solid rgba(40, 40, 30, .14);
+
+  font-size: 10px;
+}
+
+.account-row > span {
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+  opacity: .55;
+}
+
+.logout-button {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 6px;
+
+  flex-shrink: 0;
+
+  padding: 6px 2px;
+
+  border: 0;
+
+  border-bottom:
+    1px solid rgba(40, 40, 30, .25);
+
+  background: transparent;
+
+  color: inherit;
+
+  font-size: 9px;
+
+  letter-spacing: .12em;
 }
 
 .space-stats {
@@ -3539,24 +4421,20 @@ footer small {
   margin: 35px 0;
 
   border-top:
-    1px solid
-    rgba(40, 40, 30, .14);
+    1px solid rgba(40, 40, 30, .14);
 
   border-left:
-    1px solid
-    rgba(40, 40, 30, .14);
+    1px solid rgba(40, 40, 30, .14);
 }
 
 .space-stats div {
   padding: 25px;
 
   border-right:
-    1px solid
-    rgba(40, 40, 30, .14);
+    1px solid rgba(40, 40, 30, .14);
 
   border-bottom:
-    1px solid
-    rgba(40, 40, 30, .14);
+    1px solid rgba(40, 40, 30, .14);
 }
 
 .space-stats strong {
@@ -3581,8 +4459,7 @@ footer small {
   padding: 20px 0;
 
   border-bottom:
-    1px solid
-    rgba(40, 40, 30, .14);
+    1px solid rgba(40, 40, 30, .14);
 }
 
 .space-entry small {
@@ -3605,9 +4482,7 @@ footer small {
   opacity: .55;
 }
 
-/* =========================================================
-   UNIQUE MOOD TOUCHES
-   ========================================================= */
+/* UNIQUE MOODS */
 
 .world-empty .world-hero {
   min-height: 780px;
@@ -3650,9 +4525,7 @@ footer small {
     );
 }
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
+/* RESPONSIVE */
 
 @media (max-width: 900px) {
   .mood-grid {
@@ -3671,8 +4544,7 @@ footer small {
 }
 
 @media (max-width: 600px) {
-  .nav-links a,
-  .nav-links button {
+  .nav-links a {
     display: none;
   }
 
@@ -3803,6 +4675,12 @@ footer small {
   .space-stats {
     grid-template-columns:
       1fr 1fr;
+  }
+
+  .account-row {
+    align-items: flex-start;
+
+    flex-direction: column;
   }
 }
 `;

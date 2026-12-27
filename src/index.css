@@ -1,0 +1,14 @@
+label input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+label input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
